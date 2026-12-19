@@ -43,10 +43,6 @@ body {
     margin-bottom: 55px;
 }
 
-.brand-icon {
-    margin-right: 8px;
-}
-
 .menu-heading {
     font-size: 11px;
     color: #8190a8;
@@ -84,7 +80,6 @@ body {
     flex-direction: column;
     gap: 5px;
 }
-
 
 /* MAIN CONTENT */
 
@@ -129,8 +124,7 @@ body {
     margin-right: 6px;
 }
 
-
-/* WELCOME SECTION */
+/* WELCOME */
 
 .welcome {
     background: linear-gradient(120deg, #17345d, #174c61);
@@ -154,8 +148,8 @@ body {
 .welcome p {
     color: #d0dce9;
     font-size: 14px;
+    line-height: 1.7;
 }
-
 
 /* STATISTICS */
 
@@ -200,7 +194,6 @@ body {
     color: #8290a5;
 }
 
-
 /* SECTIONS */
 
 .content-section {
@@ -221,8 +214,7 @@ body {
     color: white;
 }
 
-
-/* CALCULATOR */
+/* CARDS */
 
 .calculator-card,
 .history-card,
@@ -232,6 +224,8 @@ body {
     border-radius: 14px;
     padding: 25px;
 }
+
+/* INPUTS */
 
 .location-grid {
     display: grid;
@@ -319,8 +313,15 @@ button:disabled {
     min-height: 18px;
 }
 
+.success-message {
+    color: #4ade80;
+}
 
-/* RESULT */
+.error-message {
+    color: #f87171;
+}
+
+/* DISTANCE RESULT */
 
 .result-card {
     background: #102b35;
@@ -349,6 +350,83 @@ button:disabled {
     margin-bottom: 12px;
 }
 
+.formula-info {
+    border-top: 1px solid #246052;
+    padding-top: 15px;
+    margin-top: 15px;
+}
+
+/* ROAD ROUTE */
+
+.route-details {
+    margin-top: 25px;
+    padding: 22px;
+    background: #172b40;
+    border: 1px solid #31516e;
+    border-radius: 12px;
+}
+
+.route-details h3 {
+    color: #93c5fd;
+    font-size: 19px;
+    margin-bottom: 8px;
+}
+
+.route-description {
+    color: #9eafc5;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 18px;
+}
+
+.route-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.route-stat {
+    background: #0e1c30;
+    border: 1px solid #34445d;
+    padding: 16px;
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.route-stat span {
+    color: #aab7cb;
+    font-size: 13px;
+}
+
+.route-stat strong {
+    color: #4ade80;
+    font-size: 21px;
+}
+
+.road-btn {
+    width: 100%;
+    padding: 13px;
+    margin-top: 20px;
+    border: none;
+    border-radius: 8px;
+    background: #15803d;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.road-btn:hover {
+    background: #16a34a;
+}
+
+#roadMessage {
+    color: #aab7cb;
+    font-size: 13px;
+    margin-top: 13px;
+}
 
 /* COMPARISON */
 
@@ -418,6 +496,9 @@ button:disabled {
     color: #ef4444;
 }
 
+.comparison-table-wrapper {
+    margin-top: 20px;
+}
 
 /* MAP */
 
@@ -435,8 +516,7 @@ button:disabled {
     margin-top: 8px;
 }
 
-
-/* HISTORY */
+/* TABLES */
 
 .table {
     color: #e5eaf3;
@@ -458,7 +538,6 @@ button:disabled {
     font-size: 13px;
     vertical-align: middle;
 }
-
 
 /* ABOUT */
 
@@ -489,7 +568,6 @@ button:disabled {
     font-size: 12px;
 }
 
-
 /* FOOTER */
 
 footer {
@@ -499,8 +577,7 @@ footer {
     padding: 25px 0;
 }
 
-
-/* RESPONSIVE DESIGN */
+/* RESPONSIVE */
 
 @media (max-width: 900px) {
 
@@ -518,7 +595,6 @@ footer {
         grid-template-columns: 1fr;
     }
 }
-
 
 @media (max-width: 600px) {
 
@@ -584,4 +660,7 @@ footer {
         font-size: 32px;
     }
 
+    .route-stats {
+        grid-template-columns: 1fr;
+    }
 }

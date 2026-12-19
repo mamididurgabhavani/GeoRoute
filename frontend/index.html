@@ -1,26 +1,13 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoRoute | Interactive Earth Navigation</title>
 
-    <title>GeoRoute | Interactive Earth Navigation System</title>
-
-    <!-- Bootstrap -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-
-    <!-- Leaflet Map CSS -->
-    <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    >
-
-    <!-- Custom CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -30,69 +17,40 @@
 
     <!-- SIDEBAR -->
     <aside class="sidebar">
-
-        <div class="brand">
-            <span class="brand-icon">🌍</span>
-            GeoRoute
-        </div>
+        <div class="brand">🌍 GeoRoute</div>
 
         <p class="menu-heading">MAIN MENU</p>
 
         <nav class="navigation">
-
-            <a href="#dashboard" class="nav-link active">
-                ▦ Dashboard
-            </a>
-
-            <a href="#calculator" class="nav-link">
-                ⌖ Distance Calculator
-            </a>
-
-            <a href="#comparison-section" class="nav-link">
-                ⇄ Destination Comparison
-            </a>
-
-            <a href="#map-section" class="nav-link">
-                🌐 Explore Map
-            </a>
-
-            <a href="#history-section" class="nav-link">
-                ◷ Calculation History
-            </a>
-
-            <a href="#about" class="nav-link">
-                ⓘ About
-            </a>
-
+            <a href="#dashboard" class="nav-link active">▦ Dashboard</a>
+            <a href="#calculator" class="nav-link">⌖ Distance Calculator</a>
+            <a href="#comparison" class="nav-link">⇄ Compare Routes</a>
+            <a href="#map-section" class="nav-link">🌐 Interactive Map</a>
+            <a href="#history" class="nav-link">◷ History</a>
+            <a href="#about" class="nav-link">ⓘ About</a>
         </nav>
 
         <div class="sidebar-footer">
-            <strong>GeoRoute v1.0</strong>
-            <small>Explore the world smarter.</small>
+            <span>GeoRoute Navigation System</span>
+            <span>Version 2.0</span>
         </div>
-
     </aside>
 
 
     <!-- MAIN CONTENT -->
     <main class="main-content">
 
-        <!-- HEADER -->
+        <!-- TOP BAR -->
         <header class="topbar">
-
             <div>
-                <h2>Earth Navigation Dashboard</h2>
-
-                <p>
-                    Discover locations and calculate geographical distances.
-                </p>
+                <h2>GeoRoute Dashboard</h2>
+                <p>Interactive Earth Navigation and Distance Analysis</p>
             </div>
 
             <div class="status">
                 <span class="status-dot"></span>
                 Navigation System
             </div>
-
         </header>
 
 
@@ -100,64 +58,38 @@
         <section id="dashboard">
 
             <div class="welcome">
-
-                <div>
-                    <span class="welcome-label">WELCOME TO GEOROUTE</span>
-
-                    <h1>Explore the World 🌍</h1>
-
-                    <p>
-                        Calculate distances. Discover places.
-                        Navigate smarter.
-                    </p>
-                </div>
-
+                <span class="welcome-label">WELCOME TO GEOROUTE</span>
+                <h1>Explore the World, Calculate Your Journey.</h1>
+                <p>
+                    Discover locations, calculate distances, compare destinations
+                    and explore road routes using an interactive map.
+                </p>
             </div>
 
-
-            <!-- STATISTICS -->
             <div class="stats-grid">
 
                 <div class="stat-card">
-
-                    <div class="stat-icon">📊</div>
-
+                    <div class="stat-icon">🌍</div>
                     <span>Total Calculations</span>
-
                     <h2 id="totalCalculations">0</h2>
-
                     <small>Saved calculations</small>
-
                 </div>
 
-
                 <div class="stat-card">
-
                     <div class="stat-icon">📍</div>
-
                     <span>Last Distance</span>
-
                     <h2 id="lastDistance">--</h2>
-
-                    <small>Latest result in km</small>
-
+                    <small>Most recent calculation</small>
                 </div>
 
-
                 <div class="stat-card">
-
-                    <div class="stat-icon">🌐</div>
-
-                    <span>Platform</span>
-
-                    <h2>Global</h2>
-
-                    <small>Geographical search</small>
-
+                    <div class="stat-icon">🚗</div>
+                    <span>Navigation Mode</span>
+                    <h2>Road</h2>
+                    <small>OSRM route service</small>
                 </div>
 
             </div>
-
         </section>
 
 
@@ -165,330 +97,237 @@
         <section id="calculator" class="content-section">
 
             <div class="section-heading">
-
                 <div>
                     <h2>Distance Calculator</h2>
-
-                    <p>
-                        Calculate the distance between two geographical locations.
-                    </p>
+                    <p>Search and calculate the distance between two locations.</p>
                 </div>
-
             </div>
-
 
             <div class="calculator-card">
 
                 <div class="location-grid">
 
-                    <!-- SOURCE -->
                     <div class="location-input">
-
-                        <label for="source">
-                            Starting Location
-                        </label>
+                        <label for="source">Source Location</label>
 
                         <input
                             type="text"
                             id="source"
-                            placeholder="Example: Hyderabad"
+                            placeholder="Enter source city"
                         >
 
-                        <button
-                            type="button"
-                            id="searchSource"
-                            class="search-btn"
-                        >
-                            Search Location
+                        <button class="search-btn" id="searchSource" type="button">
+                            Search Source
                         </button>
 
-                        <small id="sourceInfo">
-                            No location selected
-                        </small>
-
+                        <small id="sourceMessage">Search and select your starting location.</small>
                     </div>
 
 
-                    <!-- DESTINATION -->
                     <div class="location-input">
-
-                        <label for="destination">
-                            Destination
-                        </label>
+                        <label for="destination">Destination Location</label>
 
                         <input
                             type="text"
                             id="destination"
-                            placeholder="Example: Bengaluru"
+                            placeholder="Enter destination city"
                         >
 
-                        <button
-                            type="button"
-                            id="searchDestination"
-                            class="search-btn"
-                        >
-                            Search Location
+                        <button class="search-btn" id="searchDestination" type="button">
+                            Search Destination
                         </button>
 
-                        <small id="destinationInfo">
-                            No location selected
-                        </small>
-
+                        <small id="destinationMessage">Search and select your destination.</small>
                     </div>
 
                 </div>
 
-
-                <button
-                    type="button"
-                    id="calculateBtn"
-                    class="calculate-btn"
-                >
-                    Calculate Distance →
+                <button class="calculate-btn" id="calculateBtn" type="button">
+                    Calculate Distance
                 </button>
 
+                <p id="message"></p>
 
-                <p id="message" role="status" aria-live="polite"></p>
 
+                <!-- DISTANCE RESULT -->
+                <div class="result-card" id="resultCard" hidden>
 
-                <!-- RESULT -->
-                <div id="resultCard" class="result-card" hidden>
-
-                    <span class="result-label">
-                        STRAIGHT-LINE DISTANCE
-                    </span>
+                    <span class="result-label">CALCULATED DISTANCE</span>
 
                     <h1 id="distanceResult">0 KM</h1>
 
                     <p id="routeResult"></p>
 
-                    <span class="formula-label">
-                        Calculated using the Haversine Formula
-                    </span>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- DESTINATION COMPARISON -->
-        <section
-            id="comparison-section"
-            class="content-section"
-        >
-
-            <div class="section-heading">
-
-                <div>
-                    <h2>Destination Comparison</h2>
-
-                    <p>
-                        Compare multiple destinations from one starting location.
-                    </p>
-                </div>
-
-            </div>
-
-
-            <div class="calculator-card">
-
-                <div class="comparison-instructions">
-
-                    <h4>Compare your destinations</h4>
-
-                    <p>
-                        First select a starting location using the Distance
-                        Calculator. Then search and add multiple destinations
-                        to compare their geographical distances.
-                    </p>
-
-                </div>
-
-
-                <div class="location-input">
-
-                    <label for="compareDestination">
-                        Search Destination
-                    </label>
-
-                    <input
-                        type="text"
-                        id="compareDestination"
-                        placeholder="Example: Chennai"
-                    >
-
-                    <button
-                        type="button"
-                        id="searchCompareDestination"
-                        class="search-btn"
-                    >
-                        Search Destination
-                    </button>
-
-                    <small id="compareLocationInfo">
-                        No destination selected
-                    </small>
-
-                </div>
-
-
-                <button
-                    type="button"
-                    id="addDestinationBtn"
-                    class="search-btn add-btn"
-                >
-                    + Add Destination
-                </button>
-
-
-                <h4 class="comparison-subtitle">
-                    Selected Destinations
-                </h4>
-
-
-                <div
-                    id="destinationList"
-                    class="destination-list"
-                >
-                    No destinations added yet.
-                </div>
-
-
-                <button
-                    type="button"
-                    id="compareBtn"
-                    class="calculate-btn"
-                >
-                    Compare All Destinations
-                </button>
-
-
-                <p
-                    id="comparisonMessage"
-                    role="status"
-                    aria-live="polite"
-                ></p>
-
-
-                <!-- COMPARISON RESULTS -->
-                <div id="comparisonResults" hidden>
-
-                    <h4 class="comparison-subtitle">
-                        Comparison Results
-                    </h4>
-
-                    <div class="table-responsive">
-
-                        <table class="table">
-
-                            <thead>
-                                <tr>
-                                    <th>Rank</th>
-                                    <th>Destination</th>
-                                    <th>Distance</th>
-                                </tr>
-                            </thead>
-
-                            <tbody id="comparisonTable"></tbody>
-
-                        </table>
-
+                    <div class="formula-info">
+                        <span class="formula-label">DISTANCE METHOD</span>
+                        <p>Haversine Formula</p>
                     </div>
 
                 </div>
 
+
+                <!-- ROAD ROUTE -->
+                <div class="route-details">
+
+                    <h3>🚗 Actual Road Route</h3>
+
+                    <p class="route-description">
+                        Find the driving route between your selected locations.
+                    </p>
+
+                    <div class="route-stats">
+
+                        <div class="route-stat">
+                            <span>Road Distance</span>
+                            <strong id="roadDistance">-- km</strong>
+                        </div>
+
+                        <div class="route-stat">
+                            <span>Estimated Driving Time</span>
+                            <strong id="roadDuration">-- minutes</strong>
+                        </div>
+
+                    </div>
+
+                    <button class="road-btn" id="roadRouteBtn" type="button">
+                        Find Actual Road Route
+                    </button>
+
+                    <p id="roadMessage"></p>
+
+                </div>
+
             </div>
 
         </section>
 
 
-        <!-- INTERACTIVE MAP -->
-        <section id="map-section" class="content-section">
+        <!-- COMPARISON -->
+        <section id="comparison" class="content-section">
 
             <div class="section-heading">
-
                 <div>
-                    <h2>Interactive Earth Map</h2>
+                    <h2>Destination Comparison</h2>
+                    <p>Compare multiple destinations from one starting location.</p>
+                </div>
+            </div>
 
+            <div class="calculator-card">
+
+                <div class="comparison-instructions">
+                    <h4>How it works</h4>
                     <p>
-                        Explore your selected geographical locations.
+                        First search and select your source location in the Distance
+                        Calculator. Then add destinations below and compare their
+                        distances from your selected source.
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    id="resetMap"
-                    class="search-btn"
-                >
-                    Reset Map
+                <div class="location-input">
+                    <label for="compareDestination">Add Destination</label>
+
+                    <input
+                        type="text"
+                        id="compareDestination"
+                        placeholder="Enter another destination"
+                    >
+
+                    <button class="search-btn add-btn" id="addDestinationBtn" type="button">
+                        + Add Destination
+                    </button>
+
+                    <small id="comparisonMessage"></small>
+                </div>
+
+                <h4 class="comparison-subtitle">Selected Destinations</h4>
+
+                <div id="destinationList" class="destination-list">
+                    No destinations added yet.
+                </div>
+
+                <button class="calculate-btn" id="compareBtn" type="button">
+                    Compare Destinations
                 </button>
 
+                <div class="table-responsive comparison-table-wrapper">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Destination</th>
+                                <th>Distance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparisonTable">
+                            <tr>
+                                <td colspan="2">No comparison results yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- MAP -->
+        <section id="map-section" class="content-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Interactive Map</h2>
+                    <p>Explore selected locations and calculated routes.</p>
+                </div>
+
+                <button class="search-btn" id="resetMap" type="button">
+                    Reset Map
+                </button>
             </div>
 
+            <div class="history-card">
+                <div id="map"></div>
 
-            <div id="map"></div>
-
-            <p class="map-attribution">
-                Map data © OpenStreetMap contributors.
-            </p>
+                <p class="map-attribution">
+                    Map data © OpenStreetMap contributors.
+                </p>
+            </div>
 
         </section>
 
 
         <!-- HISTORY -->
-        <section id="history-section" class="content-section">
+        <section id="history" class="content-section">
 
             <div class="section-heading">
-
                 <div>
                     <h2>Calculation History</h2>
-
-                    <p>
-                        View your previously calculated distances.
-                    </p>
-
+                    <p>Previously calculated distances.</p>
                 </div>
 
-                <button
-                    type="button"
-                    id="refreshHistory"
-                    class="search-btn"
-                >
+                <button class="search-btn" id="refreshHistory" type="button">
                     Refresh History
                 </button>
-
             </div>
 
+            <div class="history-card">
 
-            <div class="history-card table-responsive">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Source</th>
+                                <th>Destination</th>
+                                <th>Distance</th>
+                            </tr>
+                        </thead>
 
-                <table class="table">
-
-                    <thead>
-
-                        <tr>
-                            <th>ID</th>
-                            <th>Source</th>
-                            <th>Destination</th>
-                            <th>Distance</th>
-                            <th>Date</th>
-                        </tr>
-
-                    </thead>
-
-                    <tbody id="historyTable">
-
-                        <tr>
-                            <td colspan="5">
-                                No calculations yet.
-                            </td>
-                        </tr>
-
-                    </tbody>
-
-                </table>
+                        <tbody id="historyTable">
+                            <tr>
+                                <td colspan="4">Loading history...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
             </div>
 
@@ -498,32 +337,41 @@
         <!-- ABOUT -->
         <section id="about" class="content-section">
 
+            <div class="section-heading">
+                <div>
+                    <h2>About GeoRoute</h2>
+                    <p>Technology behind the navigation system.</p>
+                </div>
+            </div>
+
             <div class="about-card">
 
-                <h2>About GeoRoute</h2>
+                <h2>GeoRoute – Interactive Earth Navigation System</h2>
 
                 <p>
-                    GeoRoute is a Python-based geospatial application
-                    designed to calculate geographical distances
-                    between different locations.
+                    GeoRoute is a full-stack geospatial navigation application
+                    designed to calculate distances between geographical
+                    locations, compare destinations and visualize routes.
                 </p>
 
                 <p>
-                    It uses the Haversine formula for distance calculation,
-                    Flask REST APIs for backend processing, SQLite for
-                    storing calculation history and Leaflet for interactive
-                    map visualization.
+                    The application uses Python Flask for backend processing,
+                    geocoding for location identification, the Haversine formula
+                    for geographical distance calculations, Leaflet for interactive
+                    maps and OSRM for road-route information.
                 </p>
 
                 <div class="technology-list">
-
                     <span>Python</span>
                     <span>Flask</span>
+                    <span>HTML</span>
+                    <span>CSS</span>
                     <span>JavaScript</span>
-                    <span>Leaflet</span>
+                    <span>Leaflet.js</span>
                     <span>OpenStreetMap</span>
+                    <span>Geopy</span>
+                    <span>OSRM</span>
                     <span>SQLite</span>
-
                 </div>
 
             </div>
@@ -531,11 +379,8 @@
         </section>
 
 
-        <!-- FOOTER -->
         <footer>
-
             © 2026 GeoRoute | Interactive Earth Navigation System
-
         </footer>
 
     </main>
@@ -543,13 +388,7 @@
 </div>
 
 
-<!-- LEAFLET JS -->
-<script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
-</script>
-
-
-<!-- CUSTOM JAVASCRIPT -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="script.js"></script>
 
 </body>

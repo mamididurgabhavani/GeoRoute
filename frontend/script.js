@@ -1,103 +1,221 @@
 
-// ==========================================
-// GEOROUTE - MAIN JAVASCRIPT
-// ==========================================
+// ============================================
+// GEOROUTE - FRONTEND JAVASCRIPT
+// ============================================
 
-const API_URL = "http://https://georoute-api.onrender.com/api";
+// Change this URL to your Render backend URL
+// after deployment. Keep localhost for local testing.
+const API_URL = "http://127.0.0.1:5000/api";
 
 
-// ==========================================
-// LOCATION VARIABLES
-// ==========================================
+// ============================================
+// GLOBAL VARIABLES
+// ============================================
 
 let sourceLocation = null;
 let destinationLocation = null;
 
-let comparisonSearchResult = null;
 let comparisonDestinations = [];
 
-
-// ==========================================
-// MAP INITIALIZATION
-// ==========================================
-
-const map = L.map("map").setView(
-    [20.5937, 78.9629],
-    5
-);
-
-L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    {
-        attribution: "&copy; OpenStreetMap contributors",
-        maxZoom: 19
-    }
-).addTo(map);
-
-
-// Keep track of markers and lines separately
+let map;
 let mapMarkers = [];
 let mapLines = [];
 
 
-// ==========================================
-// HELPER FUNCTIONS
-// ==========================================
+// ============================================
+// INITIALIZE MAP
+// ============================================
 
-function showMessage(message, isError = false) {
+function initializeMap() {
 
-    const element = document.getElementById("message");
+    map = L.map("map").setView([20.5937, 78.9629], 5);
 
-    element.textContent = message;
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
 
-    element.style.color = isError
-        ? "#f87171"
-        : "#4ade80";
 }
 
 
-function showComparisonMessage(message, isError = false) {
+// ============================================
+// MESSAGE FUNCTION
+// ============================================
 
-    const element = document.getElementById(
-        "comparisonMessage"
+function showMessage(elementId, message, type = "success") {
+
+    const element = document.getElementById(elementId);
+
+    element.textContent = message;
+
+    element.className =
+        type === "error" ? "error-message" : "success-message";
+}
+
+
+// ============================================
+// LOCATION SEARCH
+// ============================================
+
+async function searchLocation(locationName) {
+
+    if (!locationName.trim()) {
+        throw new Error("Please enter a location.");
+    }
+
+    const response = await fetch(
+        `${API_URL}/search-location?q=${encodeURIComponent(locationName)}`
     );
 
-    element.textContent = message;
+    const data = await response.json();
 
-    element.style.color = isError
-        ? "#f87171"
-        : "#4ade80";
-}
+    if (!response.ok || data.status !== "success") {
+        throw new Error(data.message || "Location not found.");
+    }
 
+    const latitude = Number(data.latitude);
+    const longitude = Number(data.longitude);
 
-function escapeHTML(value) {
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        throw new Error("Invalid coordinates received from the server.");
+    }
 
-    return String(value).replace(/[&<>"']/g, character => {
-
-        const entities = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        };
-
-        return entities[character];
-
-    });
+    return {
+        name: data.location || locationName,
+        latitude: latitude,
+        longitude: longitude
+    };
 
 }
 
+
+// ============================================
+// SEARCH SOURCE
+// ============================================
+
+async function handleSourceSearch() {
+
+    const input = document.getElementById("source");
+    const button = document.getElementById("searchSource");
+
+    try {
+
+        button.disabled = true;
+
+        showMessage(
+            "sourceMessage",
+            "Searching source location...",
+            "success"
+        );
+
+        sourceLocation = await searchLocation(input.value);
+
+        input.value = sourceLocation.name;
+
+        showMessage(
+            "sourceMessage",
+            `Selected: ${sourceLocation.name}`,
+            "success"
+        );
+
+        addLocationMarker(sourceLocation, "Source");
+
+    } catch (error) {
+
+        sourceLocation = null;
+
+        showMessage("sourceMessage", error.message, "error");
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+
+// ============================================
+// SEARCH DESTINATION
+// ============================================
+
+async function handleDestinationSearch() {
+
+    const input = document.getElementById("destination");
+    const button = document.getElementById("searchDestination");
+
+    try {
+
+        button.disabled = true;
+
+        showMessage(
+            "destinationMessage",
+            "Searching destination...",
+            "success"
+        );
+
+        destinationLocation = await searchLocation(input.value);
+
+        input.value = destinationLocation.name;
+
+        showMessage(
+            "destinationMessage",
+            `Selected: ${destinationLocation.name}`,
+            "success"
+        );
+
+        addLocationMarker(destinationLocation, "Destination");
+
+    } catch (error) {
+
+        destinationLocation = null;
+
+        showMessage("destinationMessage", error.message, "error");
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+
+// ============================================
+// MAP MARKER
+// ============================================
+
+function addLocationMarker(location, label) {
+
+    if (!location || !map) return;
+
+    const marker = L.marker([
+        location.latitude,
+        location.longitude
+    ]).addTo(map);
+
+    marker.bindPopup(
+        `<strong>${label}</strong><br>${location.name}`
+    );
+
+    mapMarkers.push(marker);
+
+    map.setView([
+        location.latitude,
+        location.longitude
+    ], 7);
+
+}
+
+
+// ============================================
+// CLEAR MAP LAYERS
+// ============================================
 
 function clearMapLayers() {
 
-    mapMarkers.forEach(marker => {
-        map.removeLayer(marker);
-    });
+    mapMarkers.forEach(marker => map.removeLayer(marker));
 
-    mapLines.forEach(line => {
-        map.removeLayer(line);
-    });
+    mapLines.forEach(line => map.removeLayer(line));
 
     mapMarkers = [];
     mapLines = [];
@@ -105,1165 +223,642 @@ function clearMapLayers() {
 }
 
 
-// ==========================================
-// LOCATION SEARCH
-// ==========================================
-
-async function searchLocation(city, type) {
-
-    city = city.trim();
-
-    if (!city) {
-
-        showMessage(
-            "Please enter a location name.",
-            true
-        );
-
-        return;
-
-    }
-
-    showMessage("Searching location...");
-
-    try {
-
-        const response = await fetch(
-            `${API_URL}/search-location?q=${encodeURIComponent(city)}`
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.error || "Location search failed"
-            );
-
-        }
-
-        const location = {
-
-            name: data.location,
-
-            latitude: Number(data.latitude),
-
-            longitude: Number(data.longitude)
-
-        };
-
-
-        if (
-            !Number.isFinite(location.latitude) ||
-            !Number.isFinite(location.longitude)
-        ) {
-
-            throw new Error("Invalid geographical coordinates.");
-
-        }
-
-
-        if (type === "source") {
-
-            sourceLocation = location;
-
-            document.getElementById(
-                "sourceInfo"
-            ).textContent = `Selected: ${location.name}`;
-
-        } else {
-
-            destinationLocation = location;
-
-            document.getElementById(
-                "destinationInfo"
-            ).textContent = `Selected: ${location.name}`;
-
-        }
-
-        showMessage(
-            "Location found successfully!"
-        );
-
-    } catch (error) {
-
-        if (type === "source") {
-
-            sourceLocation = null;
-
-            document.getElementById(
-                "sourceInfo"
-            ).textContent = "No location selected";
-
-        } else {
-
-            destinationLocation = null;
-
-            document.getElementById(
-                "destinationInfo"
-            ).textContent = "No location selected";
-
-        }
-
-        showMessage(error.message, true);
-
-    }
-
-}
-
-
-// ==========================================
-// SOURCE LOCATION BUTTON
-// ==========================================
-
-document.getElementById("searchSource")
-    .addEventListener("click", async function () {
-
-        this.disabled = true;
-
-        try {
-
-            const city = document.getElementById(
-                "source"
-            ).value;
-
-            await searchLocation(city, "source");
-
-        } finally {
-
-            this.disabled = false;
-
-        }
-
-    });
-
-
-// ==========================================
-// DESTINATION LOCATION BUTTON
-// ==========================================
-
-document.getElementById("searchDestination")
-    .addEventListener("click", async function () {
-
-        this.disabled = true;
-
-        try {
-
-            const city = document.getElementById(
-                "destination"
-            ).value;
-
-            await searchLocation(city, "destination");
-
-        } finally {
-
-            this.disabled = false;
-
-        }
-
-    });
-
-
-// Clear selected locations if user edits their input
-
-document.getElementById("source")
-    .addEventListener("input", () => {
-
-        sourceLocation = null;
-
-        document.getElementById(
-            "sourceInfo"
-        ).textContent = "Search again to select this location";
-
-    });
-
-
-document.getElementById("destination")
-    .addEventListener("input", () => {
-
-        destinationLocation = null;
-
-        document.getElementById(
-            "destinationInfo"
-        ).textContent = "Search again to select this location";
-
-    });
-
-
-// ==========================================
-// DISTANCE CALCULATION
-// ==========================================
-
-document.getElementById("calculateBtn")
-    .addEventListener("click", calculateDistance);
-
+// ============================================
+// CALCULATE DISTANCE
+// ============================================
 
 async function calculateDistance() {
 
     if (!sourceLocation || !destinationLocation) {
 
         showMessage(
-            "Please search and select both locations first.",
-            true
+            "message",
+            "Please search and select both locations.",
+            "error"
         );
 
         return;
-
     }
 
-
-    const button = document.getElementById(
-        "calculateBtn"
-    );
-
-    button.disabled = true;
-
-    button.textContent = "Calculating...";
-
+    const button = document.getElementById("calculateBtn");
 
     try {
 
-        const response = await fetch(
-            `${API_URL}/calculate`,
-            {
+        button.disabled = true;
+        button.textContent = "Calculating...";
 
-                method: "POST",
+        showMessage("message", "Calculating distance...", "success");
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+        const response = await fetch(`${API_URL}/calculate`, {
 
-                body: JSON.stringify({
+            method: "POST",
 
-                    source: sourceLocation.name,
+            headers: {
+                "Content-Type": "application/json"
+            },
 
-                    destination: destinationLocation.name,
+            body: JSON.stringify({
 
-                    lat1: sourceLocation.latitude,
+                source: sourceLocation.name,
 
-                    lon1: sourceLocation.longitude,
+                destination: destinationLocation.name,
 
-                    lat2: destinationLocation.latitude,
+                lat1: sourceLocation.latitude,
 
-                    lon2: destinationLocation.longitude
+                lon1: sourceLocation.longitude,
 
-                })
+                lat2: destinationLocation.latitude,
 
-            }
-        );
+                lon2: destinationLocation.longitude
 
+            })
+
+        });
 
         const data = await response.json();
 
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.error || "Distance calculation failed"
-            );
-
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Distance calculation failed.");
         }
 
+        const distance = Number(data.distance_km);
 
-        // Display distance result
+        if (!Number.isFinite(distance)) {
+            throw new Error("Invalid distance received from backend.");
+        }
 
-        document.getElementById(
-            "resultCard"
-        ).hidden = false;
+        document.getElementById("resultCard").hidden = false;
 
+        document.getElementById("distanceResult").textContent =
+            `${distance.toFixed(2)} KM`;
 
-        document.getElementById(
-            "distanceResult"
-        ).textContent = `${data.distance_km} KM`;
-
-
-        document.getElementById(
-            "routeResult"
-        ).textContent =
-            `${data.source} → ${data.destination}`;
-
+        document.getElementById("routeResult").textContent =
+            `${sourceLocation.name} → ${destinationLocation.name}`;
 
         showMessage(
-            "Distance calculated successfully!"
+            "message",
+            "Distance calculated successfully!",
+            "success"
         );
 
+        drawStraightRoute(sourceLocation, destinationLocation);
 
-        // Show locations on map
-
-        displayLocations();
-
-
-        // Refresh history
+        document.getElementById("lastDistance").textContent =
+            `${distance.toFixed(2)} km`;
 
         await loadHistory();
 
-
     } catch (error) {
 
-        showMessage(error.message, true);
+        showMessage("message", error.message, "error");
 
     } finally {
 
         button.disabled = false;
-
-        button.textContent = "Calculate Distance →";
+        button.textContent = "Calculate Distance";
 
     }
 
 }
 
 
-// ==========================================
-// DISPLAY TWO LOCATIONS ON MAP
-// ==========================================
+// ============================================
+// DRAW STRAIGHT DISTANCE ROUTE
+// ============================================
 
-function displayLocations() {
+function drawStraightRoute(source, destination) {
 
     clearMapLayers();
 
+    const sourceMarker = L.marker([
+        source.latitude,
+        source.longitude
+    ]).addTo(map).bindPopup(`Source: ${source.name}`);
 
-    const sourceCoordinates = [
+    const destinationMarker = L.marker([
+        destination.latitude,
+        destination.longitude
+    ]).addTo(map).bindPopup(`Destination: ${destination.name}`);
 
-        sourceLocation.latitude,
+    mapMarkers.push(sourceMarker, destinationMarker);
 
-        sourceLocation.longitude
+    const line = L.polyline([
 
-    ];
+        [source.latitude, source.longitude],
 
+        [destination.latitude, destination.longitude]
 
-    const destinationCoordinates = [
+    ], {
 
-        destinationLocation.latitude,
+        color: "#60a5fa",
+        weight: 4,
+        dashArray: "8, 8"
 
-        destinationLocation.longitude
+    }).addTo(map);
 
-    ];
+    mapLines.push(line);
 
-
-    const sourceMarker = L.marker(sourceCoordinates)
-        .addTo(map)
-        .bindPopup(
-            `<b>Source</b><br>${escapeHTML(sourceLocation.name)}`
-        );
-
-
-    const destinationMarker = L.marker(destinationCoordinates)
-        .addTo(map)
-        .bindPopup(
-            `<b>Destination</b><br>${escapeHTML(destinationLocation.name)}`
-        );
-
-
-    mapMarkers.push(sourceMarker);
-    mapMarkers.push(destinationMarker);
-
-
-    const routeLine = L.polyline(
-        [
-            sourceCoordinates,
-            destinationCoordinates
-        ],
-        {
-
-            color: "#38bdf8",
-
-            weight: 4,
-
-            dashArray: "8, 8"
-
-        }
-    ).addTo(map);
-
-
-    mapLines.push(routeLine);
-
-
-    map.fitBounds(
-        routeLine.getBounds(),
-        {
-            padding: [40, 40]
-        }
-    );
+    map.fitBounds(line.getBounds(), {
+        padding: [40, 40]
+    });
 
 }
 
 
-// ==========================================
-// COMPARISON - SEARCH DESTINATION
-// ==========================================
+// ============================================
+// ACTUAL ROAD ROUTE - OSRM
+// ============================================
 
-document.getElementById("searchCompareDestination")
-    .addEventListener("click", searchComparisonLocation);
+async function getRoadRoute() {
 
+    if (!sourceLocation || !destinationLocation) {
 
-async function searchComparisonLocation() {
-
-    const input = document.getElementById(
-        "compareDestination"
-    );
-
-    const city = input.value.trim();
-
-    if (!city) {
-
-        showComparisonMessage(
-            "Please enter a destination.",
-            true
+        showMessage(
+            "roadMessage",
+            "Please search and select both locations first.",
+            "error"
         );
 
         return;
-
     }
 
-
-    const button = document.getElementById(
-        "searchCompareDestination"
-    );
-
-    button.disabled = true;
-
-    button.textContent = "Searching...";
-
+    const button = document.getElementById("roadRouteBtn");
 
     try {
 
-        const response = await fetch(
-            `${API_URL}/search-location?q=${encodeURIComponent(city)}`
+        button.disabled = true;
+        button.textContent = "Finding Road Route...";
+
+        showMessage(
+            "roadMessage",
+            "Finding the actual driving route...",
+            "success"
         );
+
+        const response = await fetch(`${API_URL}/road-route`, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                lat1: sourceLocation.latitude,
+
+                lon1: sourceLocation.longitude,
+
+                lat2: destinationLocation.latitude,
+
+                lon2: destinationLocation.longitude
+
+            })
+
+        });
 
         const data = await response.json();
 
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.error || "Location not found"
-            );
-
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Unable to find road route.");
         }
 
+        document.getElementById("roadDistance").textContent =
+            `${Number(data.distance_km).toFixed(2)} km`;
 
-        comparisonSearchResult = {
+        document.getElementById("roadDuration").textContent =
+            `${Math.round(data.duration_minutes)} minutes`;
 
-            name: data.location,
-
-            latitude: Number(data.latitude),
-
-            longitude: Number(data.longitude)
-
-        };
-
-
-        document.getElementById(
-            "compareLocationInfo"
-        ).textContent = `Found: ${data.location}`;
-
-
-        showComparisonMessage(
-            "Destination found. Click Add Destination."
+        showMessage(
+            "roadMessage",
+            "Road route found successfully!",
+            "success"
         );
 
+        clearMapLayers();
+
+        const sourceMarker = L.marker([
+            sourceLocation.latitude,
+            sourceLocation.longitude
+        ]).addTo(map);
+
+        sourceMarker.bindPopup(`Source: ${sourceLocation.name}`);
+
+        const destinationMarker = L.marker([
+            destinationLocation.latitude,
+            destinationLocation.longitude
+        ]).addTo(map);
+
+        destinationMarker.bindPopup(
+            `Destination: ${destinationLocation.name}`
+        );
+
+        mapMarkers.push(sourceMarker, destinationMarker);
+
+        // OSRM GeoJSON coordinates are [longitude, latitude].
+        // Leaflet requires [latitude, longitude].
+
+        const routeCoordinates = data.coordinates.map(
+            coordinate => [coordinate[1], coordinate[0]]
+        );
+
+        const roadLine = L.polyline(routeCoordinates, {
+
+            color: "#22c55e",
+            weight: 5,
+            opacity: 0.9
+
+        }).addTo(map);
+
+        mapLines.push(roadLine);
+
+        map.fitBounds(roadLine.getBounds(), {
+            padding: [40, 40]
+        });
 
     } catch (error) {
 
-        comparisonSearchResult = null;
+        console.error("Road routing error:", error);
 
-        document.getElementById(
-            "compareLocationInfo"
-        ).textContent = "No destination selected";
-
-        showComparisonMessage(
-            error.message,
-            true
-        );
+        showMessage("roadMessage", error.message, "error");
 
     } finally {
 
         button.disabled = false;
-
-        button.textContent = "Search Destination";
+        button.textContent = "Find Actual Road Route";
 
     }
 
 }
 
 
-// ==========================================
-// ADD DESTINATION
-// ==========================================
+// ============================================
+// HAVERSINE CALCULATION FOR COMPARISON
+// ============================================
 
-document.getElementById("addDestinationBtn")
-    .addEventListener("click", addDestination);
+function calculateHaversine(source, destination) {
+
+    const earthRadius = 6371;
+
+    const toRadians = degrees => degrees * Math.PI / 180;
+
+    const lat1 = toRadians(source.latitude);
+    const lat2 = toRadians(destination.latitude);
+
+    const deltaLat = toRadians(
+        destination.latitude - source.latitude
+    );
+
+    const deltaLon = toRadians(
+        destination.longitude - source.longitude
+    );
+
+    const a =
+        Math.sin(deltaLat / 2) ** 2 +
+        Math.cos(lat1) *
+        Math.cos(lat2) *
+        Math.sin(deltaLon / 2) ** 2;
+
+    const c = 2 * Math.atan2(
+        Math.sqrt(a),
+        Math.sqrt(1 - a)
+    );
+
+    return earthRadius * c;
+
+}
 
 
-function addDestination() {
+// ============================================
+// ADD COMPARISON DESTINATION
+// ============================================
+
+async function addComparisonDestination() {
+
+    const input = document.getElementById("compareDestination");
+
+    const button = document.getElementById("addDestinationBtn");
 
     if (!sourceLocation) {
 
-        showComparisonMessage(
-            "First select a starting location in the Distance Calculator.",
-            true
+        showMessage(
+            "comparisonMessage",
+            "Please select a source location in the calculator first.",
+            "error"
         );
 
         return;
-
     }
 
+    if (!input.value.trim()) {
 
-    if (!comparisonSearchResult) {
-
-        showComparisonMessage(
-            "Search a destination before adding it.",
-            true
+        showMessage(
+            "comparisonMessage",
+            "Please enter a destination.",
+            "error"
         );
 
         return;
-
     }
-
-
-    const duplicate = comparisonDestinations.some(
-        item =>
-
-            item.latitude === comparisonSearchResult.latitude &&
-
-            item.longitude === comparisonSearchResult.longitude
-
-    );
-
-
-    if (duplicate) {
-
-        showComparisonMessage(
-            "This destination is already added.",
-            true
-        );
-
-        return;
-
-    }
-
 
     if (comparisonDestinations.length >= 10) {
 
-        showComparisonMessage(
-            "Maximum 10 destinations allowed.",
-            true
+        showMessage(
+            "comparisonMessage",
+            "You can add a maximum of 10 destinations.",
+            "error"
         );
 
         return;
-
     }
-
-
-    if (
-        comparisonSearchResult.latitude === sourceLocation.latitude &&
-        comparisonSearchResult.longitude === sourceLocation.longitude
-    ) {
-
-        showComparisonMessage(
-            "Starting location cannot be added as a destination.",
-            true
-        );
-
-        return;
-
-    }
-
-
-    comparisonDestinations.push(
-        comparisonSearchResult
-    );
-
-
-    comparisonSearchResult = null;
-
-
-    document.getElementById(
-        "compareDestination"
-    ).value = "";
-
-
-    document.getElementById(
-        "compareLocationInfo"
-    ).textContent = "No destination selected";
-
-
-    updateDestinationList();
-
-
-    showComparisonMessage(
-        "Destination added successfully!"
-    );
-
-}
-
-
-// ==========================================
-// DISPLAY DESTINATION LIST
-// ==========================================
-
-function updateDestinationList() {
-
-    const list = document.getElementById(
-        "destinationList"
-    );
-
-    list.innerHTML = "";
-
-
-    if (comparisonDestinations.length === 0) {
-
-        list.textContent = "No destinations added yet.";
-
-        return;
-
-    }
-
-
-    comparisonDestinations.forEach(
-        (destination, index) => {
-
-            const item = document.createElement("div");
-
-            item.className = "destination-item";
-
-
-            const name = document.createElement("span");
-
-            name.textContent = destination.name;
-
-
-            const removeButton = document.createElement("button");
-
-            removeButton.className = "remove-destination";
-
-            removeButton.textContent = "×";
-
-            removeButton.setAttribute(
-                "aria-label",
-                `Remove ${destination.name}`
-            );
-
-
-            removeButton.addEventListener(
-                "click",
-                () => {
-
-                    comparisonDestinations.splice(
-                        index,
-                        1
-                    );
-
-                    updateDestinationList();
-
-                    document.getElementById(
-                        "comparisonResults"
-                    ).hidden = true;
-
-                    showComparisonMessage(
-                        "Destination removed. Compare again to update results."
-                    );
-
-                }
-            );
-
-
-            item.appendChild(name);
-
-            item.appendChild(removeButton);
-
-            list.appendChild(item);
-
-        }
-    );
-
-}
-
-
-// ==========================================
-// COMPARE DESTINATIONS
-// ==========================================
-
-document.getElementById("compareBtn")
-    .addEventListener("click", compareDestinations);
-
-
-async function compareDestinations() {
-
-    if (!sourceLocation) {
-
-        showComparisonMessage(
-            "Please select a starting location first.",
-            true
-        );
-
-        return;
-
-    }
-
-
-    if (comparisonDestinations.length === 0) {
-
-        showComparisonMessage(
-            "Please add at least one destination.",
-            true
-        );
-
-        return;
-
-    }
-
-
-    const button = document.getElementById(
-        "compareBtn"
-    );
-
-    button.disabled = true;
-
-    button.textContent = "Comparing destinations...";
-
 
     try {
 
-        const results = [];
+        button.disabled = true;
 
+        showMessage(
+            "comparisonMessage",
+            "Searching destination...",
+            "success"
+        );
 
-        // Calculate distance for each destination
+        const location = await searchLocation(input.value);
 
-        for (
-            const destination of comparisonDestinations
-        ) {
+        const alreadyExists = comparisonDestinations.some(
+            item =>
+                item.name.toLowerCase() === location.name.toLowerCase()
+        );
 
-            const response = await fetch(
-                `${API_URL}/calculate`,
-                {
-
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    body: JSON.stringify({
-
-                        source: sourceLocation.name,
-
-                        destination: destination.name,
-
-                        lat1: sourceLocation.latitude,
-
-                        lon1: sourceLocation.longitude,
-
-                        lat2: destination.latitude,
-
-                        lon2: destination.longitude
-
-                    })
-
-                }
-            );
-
-
-            const data = await response.json();
-
-
-            if (!response.ok) {
-
-                throw new Error(
-                    data.error || "Distance calculation failed"
-                );
-
-            }
-
-
-            results.push({
-
-                name: destination.name,
-
-                distance: data.distance_km,
-
-                latitude: destination.latitude,
-
-                longitude: destination.longitude
-
-            });
-
+        if (alreadyExists) {
+            throw new Error("This destination has already been added.");
         }
 
+        comparisonDestinations.push(location);
 
-        // Sort shortest distance first
+        input.value = "";
 
-        results.sort(
-            (a, b) => a.distance - b.distance
+        renderDestinationList();
+
+        showMessage(
+            "comparisonMessage",
+            "Destination added successfully!",
+            "success"
         );
-
-
-        // Display table
-
-        displayComparisonResults(results);
-
-
-        // Display map
-
-        displayComparisonMap(results);
-
-
-        // Refresh history
-
-        await loadHistory();
-
-
-        showComparisonMessage(
-            "Destination comparison completed successfully!"
-        );
-
 
     } catch (error) {
 
-        showComparisonMessage(
+        showMessage(
+            "comparisonMessage",
             error.message,
-            true
+            "error"
         );
 
     } finally {
 
         button.disabled = false;
 
-        button.textContent = "Compare All Destinations";
-
     }
 
 }
 
 
-// ==========================================
-// DISPLAY COMPARISON TABLE
-// ==========================================
+// ============================================
+// DISPLAY COMPARISON DESTINATIONS
+// ============================================
 
-function displayComparisonResults(results) {
+function renderDestinationList() {
 
-    const table = document.getElementById(
-        "comparisonTable"
-    );
+    const container = document.getElementById("destinationList");
+
+    container.innerHTML = "";
+
+    if (comparisonDestinations.length === 0) {
+
+        container.textContent = "No destinations added yet.";
+
+        return;
+    }
+
+    comparisonDestinations.forEach((location, index) => {
+
+        const item = document.createElement("div");
+
+        item.className = "destination-item";
+
+        const name = document.createElement("span");
+        name.textContent = location.name;
+
+        const removeButton = document.createElement("button");
+
+        removeButton.className = "remove-destination";
+        removeButton.type = "button";
+        removeButton.textContent = "×";
+        removeButton.title = "Remove destination";
+
+        removeButton.addEventListener("click", () => {
+
+            comparisonDestinations.splice(index, 1);
+
+            renderDestinationList();
+
+        });
+
+        item.appendChild(name);
+        item.appendChild(removeButton);
+
+        container.appendChild(item);
+
+    });
+
+}
+
+
+// ============================================
+// COMPARE DESTINATIONS
+// ============================================
+
+function compareDestinations() {
+
+    if (!sourceLocation) {
+
+        showMessage(
+            "comparisonMessage",
+            "Please select a source location first.",
+            "error"
+        );
+
+        return;
+    }
+
+    if (comparisonDestinations.length === 0) {
+
+        showMessage(
+            "comparisonMessage",
+            "Please add at least one destination.",
+            "error"
+        );
+
+        return;
+    }
+
+    const results = comparisonDestinations.map(destination => {
+
+        return {
+
+            name: destination.name,
+
+            distance: calculateHaversine(
+                sourceLocation,
+                destination
+            )
+
+        };
+
+    });
+
+    results.sort((a, b) => a.distance - b.distance);
+
+    const table = document.getElementById("comparisonTable");
 
     table.innerHTML = "";
 
-
-    results.forEach((item, index) => {
+    results.forEach(result => {
 
         const row = document.createElement("tr");
 
+        const nameCell = document.createElement("td");
+        nameCell.textContent = result.name;
 
-        const rank = document.createElement("td");
+        const distanceCell = document.createElement("td");
+        distanceCell.textContent = `${result.distance.toFixed(2)} km`;
 
-        rank.textContent = index + 1;
-
-
-        const name = document.createElement("td");
-
-        name.textContent = item.name;
-
-
-        const distance = document.createElement("td");
-
-        distance.textContent = `${item.distance} km`;
-
-
-        row.appendChild(rank);
-
-        row.appendChild(name);
-
-        row.appendChild(distance);
-
+        row.appendChild(nameCell);
+        row.appendChild(distanceCell);
 
         table.appendChild(row);
 
     });
 
-
-    document.getElementById(
-        "comparisonResults"
-    ).hidden = false;
-
-}
-
-
-// ==========================================
-// DISPLAY MULTIPLE DESTINATIONS ON MAP
-// ==========================================
-
-function displayComparisonMap(results) {
-
-    clearMapLayers();
-
-
-    const sourceCoordinates = [
-
-        sourceLocation.latitude,
-
-        sourceLocation.longitude
-
-    ];
-
-
-    const sourceMarker = L.marker(sourceCoordinates)
-        .addTo(map)
-        .bindPopup(
-            `<b>Starting Location</b><br>${escapeHTML(sourceLocation.name)}`
-        );
-
-
-    mapMarkers.push(sourceMarker);
-
-
-    const allCoordinates = [
-        sourceCoordinates
-    ];
-
-
-    results.forEach(destination => {
-
-        const coordinates = [
-
-            destination.latitude,
-
-            destination.longitude
-
-        ];
-
-
-        allCoordinates.push(coordinates);
-
-
-        const marker = L.marker(coordinates)
-            .addTo(map)
-            .bindPopup(
-
-                `<b>${escapeHTML(destination.name)}</b><br>` +
-
-                `Distance: ${destination.distance} km`
-
-            );
-
-
-        mapMarkers.push(marker);
-
-
-        const line = L.polyline(
-
-            [
-                sourceCoordinates,
-                coordinates
-            ],
-
-            {
-
-                color: "#38bdf8",
-
-                weight: 3,
-
-                dashArray: "7, 7"
-
-            }
-
-        ).addTo(map);
-
-
-        mapLines.push(line);
-
-    });
-
-
-    map.fitBounds(
-        allCoordinates,
-        {
-            padding: [40, 40]
-        }
+    showMessage(
+        "comparisonMessage",
+        `Compared ${results.length} destinations successfully.`,
+        "success"
     );
 
 }
 
 
-// ==========================================
-// CALCULATION HISTORY
-// ==========================================
+// ============================================
+// LOAD CALCULATION HISTORY
+// ============================================
 
 async function loadHistory() {
 
+    const table = document.getElementById("historyTable");
+
     try {
 
-        const response = await fetch(
-            `${API_URL}/history`
-        );
+        const response = await fetch(`${API_URL}/history`);
 
+        const data = await response.json();
 
-        if (!response.ok) {
-
-            throw new Error(
-                "Unable to load history"
-            );
-
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Unable to load history.");
         }
 
-
-        const records = await response.json();
-
-
-        const table = document.getElementById(
-            "historyTable"
-        );
+        const history = Array.isArray(data)
+            ? data
+            : (data.history || []);
 
         table.innerHTML = "";
 
+        document.getElementById("totalCalculations").textContent =
+            data.total_records ?? history.length;
 
-        if (!records.length) {
+        if (history.length === 0) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="4">No calculation history available.</td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        history.forEach((record, index) => {
 
             const row = document.createElement("tr");
 
-            const cell = document.createElement("td");
+            const idCell = document.createElement("td");
+            idCell.textContent = record.id ?? index + 1;
 
-            cell.colSpan = 5;
+            const sourceCell = document.createElement("td");
+            sourceCell.textContent = record.source ?? "--";
 
-            cell.textContent = "No calculations yet.";
+            const destinationCell = document.createElement("td");
+            destinationCell.textContent = record.destination ?? "--";
 
-            row.appendChild(cell);
+            const distanceCell = document.createElement("td");
+
+            const distance = Number(
+                record.distance_km ?? record.distance
+            );
+
+            distanceCell.textContent = Number.isFinite(distance)
+                ? `${distance.toFixed(2)} km`
+                : "--";
+
+            row.appendChild(idCell);
+            row.appendChild(sourceCell);
+            row.appendChild(destinationCell);
+            row.appendChild(distanceCell);
 
             table.appendChild(row);
 
-        } else {
-
-            records.forEach(record => {
-
-                const row = document.createElement("tr");
-
-
-                const values = [
-
-                    record.id,
-
-                    record.source,
-
-                    record.destination,
-
-                    `${record.distance_km} km`,
-
-                    record.created_at
-
-                ];
-
-
-                values.forEach(value => {
-
-                    const cell = document.createElement("td");
-
-                    cell.textContent = value;
-
-                    row.appendChild(cell);
-
-                });
-
-
-                table.appendChild(row);
-
-            });
-
-        }
-
-
-        // Update dashboard statistics
-
-        document.getElementById(
-            "totalCalculations"
-        ).textContent = records.length;
-
-
-        document.getElementById(
-            "lastDistance"
-        ).textContent = records.length
-
-            ? `${records[0].distance_km} km`
-
-            : "--";
-
+        });
 
     } catch (error) {
 
-        console.error(
-            "History error:",
-            error
-        );
+        console.error("History error:", error);
 
-
-        document.getElementById(
-            "historyTable"
-        ).innerHTML = "";
-
-
-        const row = document.createElement("tr");
-
-        const cell = document.createElement("td");
-
-        cell.colSpan = 5;
-
-        cell.textContent = "Unable to load history.";
-
-        row.appendChild(cell);
-
-        document.getElementById(
-            "historyTable"
-        ).appendChild(row);
+        table.innerHTML = `
+            <tr>
+                <td colspan="4">Unable to load calculation history.</td>
+            </tr>
+        `;
 
     }
 
 }
 
 
-// ==========================================
-// REFRESH HISTORY
-// ==========================================
-
-document.getElementById("refreshHistory")
-    .addEventListener("click", loadHistory);
-
-
-// ==========================================
+// ============================================
 // RESET MAP
-// ==========================================
+// ============================================
 
-document.getElementById("resetMap")
-    .addEventListener("click", () => {
+function resetMap() {
 
-        clearMapLayers();
+    clearMapLayers();
 
-        map.setView(
-            [20.5937, 78.9629],
-            5
-        );
+    map.setView([20.5937, 78.9629], 5);
 
-        showMessage(
-            "Map reset successfully."
-        );
-
-    });
+}
 
 
-// ==========================================
-// SIDEBAR NAVIGATION
-// ==========================================
+// ============================================
+// NAVIGATION ACTIVE LINK
+// ============================================
 
-document.querySelectorAll(".nav-link")
-    .forEach(link => {
+function setupNavigation() {
+
+    const links = document.querySelectorAll(".nav-link");
+
+    links.forEach(link => {
 
         link.addEventListener("click", () => {
 
-            document.querySelectorAll(".nav-link")
-                .forEach(item => {
-
-                    item.classList.remove("active");
-
-                });
-
+            links.forEach(item => item.classList.remove("active"));
 
             link.classList.add("active");
 
@@ -1271,20 +866,43 @@ document.querySelectorAll(".nav-link")
 
     });
 
+}
 
-// ==========================================
-// INITIALIZE APPLICATION
-// ==========================================
+
+// ============================================
+// EVENT LISTENERS
+// ============================================
 
 document.addEventListener("DOMContentLoaded", () => {
 
+    initializeMap();
+
+    setupNavigation();
+
+    document.getElementById("searchSource")
+        .addEventListener("click", handleSourceSearch);
+
+    document.getElementById("searchDestination")
+        .addEventListener("click", handleDestinationSearch);
+
+    document.getElementById("calculateBtn")
+        .addEventListener("click", calculateDistance);
+
+    document.getElementById("roadRouteBtn")
+        .addEventListener("click", getRoadRoute);
+
+    document.getElementById("addDestinationBtn")
+        .addEventListener("click", addComparisonDestination);
+
+    document.getElementById("compareBtn")
+        .addEventListener("click", compareDestinations);
+
+    document.getElementById("refreshHistory")
+        .addEventListener("click", loadHistory);
+
+    document.getElementById("resetMap")
+        .addEventListener("click", resetMap);
+
     loadHistory();
-
-    // Fix Leaflet sizing after the page loads
-    setTimeout(() => {
-
-        map.invalidateSize();
-
-    }, 200);
 
 });
