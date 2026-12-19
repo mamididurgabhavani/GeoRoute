@@ -1,4 +1,4 @@
-
+import requests
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
@@ -198,3 +198,54 @@ import os
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
+
+@app.route("/api/road-route", methods=["POST"])
+def road_route():
+    try:
+        data = request.get_json()
+
+        lat1 = float(data["lat1"])
+        lon1 = float(data["lon1"])
+        lat2 = float(data["lat2"])
+        lon2 = float(data["lon2"])
+
+        url = (
+            f"https://router.project-osrm.org/route/v1/driving/"
+            f"{lon1},{lat1};{lon2},{lat2}"
+        )
+
+        response = requests.get(
+            url,
+            params={"overview": "full", "geometries": "geojson"},
+            timeout=20
+        )
+        response.raise_for_status()
+
+        result = response.json()
+
+        if result["code"] != "Ok" or not result["routes"]:
+            return jsonify({
+                "status": "error",
+                "message": "Road route not found"
+            }), 404
+
+        route = result["routes"][0]
+
+        return jsonify({
+            "status": "success",
+            "distance_km": round(route["distance"] / 1000, 2),
+            "duration_minutes": round(route["duration"] / 60, 2),
+            "coordinates": route["geometry"]["coordinates"]
+        })
+
+    except requests.RequestException:
+        return jsonify({
+            "status": "error",
+            "message": "Routing service is unavailable"
+        }), 502
+
+    except (KeyError, TypeError, ValueError):
+        return jsonify({
+            "status": "error",
+            "message": "Invalid location coordinates"
+        }), 400
