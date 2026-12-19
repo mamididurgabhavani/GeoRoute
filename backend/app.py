@@ -11,7 +11,9 @@ from database import create_table, save_history, get_history
 
 # Initialize Flask application
 app = Flask(__name__)
-CORS(app)
+CORS(app, origins=[
+    "https:"https://georoute-gamma.vercel.app/
+])
 
 
 # Initialize location search service
