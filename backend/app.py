@@ -1,4 +1,7 @@
+
+import os
 import requests
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
@@ -9,20 +12,30 @@ from distance import calculate_distance
 from database import create_table, save_history, get_history
 
 
-# Initialize Flask application
+# ---------------------------------
+# INITIALIZE FLASK APPLICATION
+# ---------------------------------
+
 app = Flask(__name__)
+
 CORS(app, origins=[
-    "https:"https://georoute-gamma.vercel.app/
+    "https://georoute-gamma.vercel.app"
 ])
 
 
-# Initialize location search service
+# ---------------------------------
+# LOCATION SEARCH SERVICE
+# ---------------------------------
+
 geolocator = Nominatim(
     user_agent="GeoRoute_Interactive_Navigation_App"
 )
 
 
-# Create database table
+# ---------------------------------
+# DATABASE INITIALIZATION
+# ---------------------------------
+
 create_table()
 
 
@@ -36,7 +49,7 @@ def home():
     return jsonify({
         "message": "Welcome to GeoRoute API",
         "status": "Backend running successfully",
-        "version": "1.0"
+        "version": "2.0"
     })
 
 
@@ -51,7 +64,8 @@ def search_location():
 
     if not city:
         return jsonify({
-            "error": "Please enter a location name"
+            "status": "error",
+            "message": "Please enter a location name"
         }), 400
 
     try:
@@ -64,7 +78,8 @@ def search_location():
 
         if location is None:
             return jsonify({
-                "error": "Location not found. Try another city name."
+                "status": "error",
+                "message": "Location not found. Try another city name."
             }), 404
 
         return jsonify({
@@ -77,13 +92,17 @@ def search_location():
     except (GeocoderTimedOut, GeocoderServiceError):
 
         return jsonify({
-            "error": "Location service is temporarily unavailable"
+            "status": "error",
+            "message": "Location service is temporarily unavailable"
         }), 503
 
     except Exception:
 
+        app.logger.exception("Location search failed")
+
         return jsonify({
-            "error": "Unable to search for this location"
+            "status": "error",
+            "message": "Unable to search for this location"
         }), 500
 
 
@@ -108,7 +127,8 @@ def calculate():
     if not all(field in data for field in required_fields):
 
         return jsonify({
-            "error": "Missing required fields"
+            "status": "error",
+            "message": "Missing required fields"
         }), 400
 
     try:
@@ -125,13 +145,15 @@ def calculate():
         lon2 = float(data["lon2"])
 
         # Validate geographical coordinates
+
         if not all(-90 <= lat <= 90 for lat in (lat1, lat2)):
             raise ValueError("Invalid latitude")
 
         if not all(-180 <= lon <= 180 for lon in (lon1, lon2)):
             raise ValueError("Invalid longitude")
 
-        # Calculate distance
+        # Calculate straight-line distance
+
         distance = calculate_distance(
             lat1,
             lon1,
@@ -139,7 +161,8 @@ def calculate():
             lon2
         )
 
-        # Save calculation to database
+        # Save calculation history
+
         save_history(
             source,
             destination,
@@ -151,13 +174,15 @@ def calculate():
             "destination": destination,
             "distance_km": distance,
             "unit": "km",
+            "distance_type": "Straight-line distance",
             "status": "success"
         })
 
     except (ValueError, TypeError):
 
         return jsonify({
-            "error": "Please provide valid location coordinates"
+            "status": "error",
+            "message": "Please provide valid location coordinates"
         }), 400
 
 
@@ -190,40 +215,51 @@ def history():
 
 
 # ---------------------------------
-# RUN APPLICATION
+# ROAD ROUTING API - OSRM
 # ---------------------------------
-
-import os
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
 
 @app.route("/api/road-route", methods=["POST"])
 def road_route():
+
+    data = request.get_json(silent=True) or {}
+
     try:
-        data = request.get_json()
 
         lat1 = float(data["lat1"])
         lon1 = float(data["lon1"])
         lat2 = float(data["lat2"])
         lon2 = float(data["lon2"])
 
+        # Validate coordinates
+
+        if not all(-90 <= lat <= 90 for lat in (lat1, lat2)):
+            raise ValueError("Invalid latitude")
+
+        if not all(-180 <= lon <= 180 for lon in (lon1, lon2)):
+            raise ValueError("Invalid longitude")
+
+        # OSRM routing API
+
         url = (
-            f"https://router.project-osrm.org/route/v1/driving/"
+            "https://router.project-osrm.org/route/v1/driving/"
             f"{lon1},{lat1};{lon2},{lat2}"
         )
 
         response = requests.get(
             url,
-            params={"overview": "full", "geometries": "geojson"},
+            params={
+                "overview": "full",
+                "geometries": "geojson"
+            },
             timeout=20
         )
+
         response.raise_for_status()
 
         result = response.json()
 
-        if result["code"] != "Ok" or not result["routes"]:
+        if result.get("code") != "Ok" or not result.get("routes"):
+
             return jsonify({
                 "status": "error",
                 "message": "Road route not found"
@@ -235,17 +271,38 @@ def road_route():
             "status": "success",
             "distance_km": round(route["distance"] / 1000, 2),
             "duration_minutes": round(route["duration"] / 60, 2),
-            "coordinates": route["geometry"]["coordinates"]
+            "coordinates": route["geometry"]["coordinates"],
+            "distance_type": "Road distance",
+            "travel_mode": "driving"
         })
 
     except requests.RequestException:
+
+        app.logger.exception("OSRM routing request failed")
+
         return jsonify({
             "status": "error",
             "message": "Routing service is unavailable"
         }), 502
 
     except (KeyError, TypeError, ValueError):
+
         return jsonify({
             "status": "error",
-            "message": "Invalid location coordinates"
+            "message": "Please provide valid location coordinates"
         }), 400
+
+
+# ---------------------------------
+# RUN APPLICATION
+# ---------------------------------
+
+if __name__ == "__main__":
+
+    port = int(os.environ.get("PORT", 5000))
+
+    app.run(
+        host="0.0.0.0",
+        port=port,
+        debug=False
+    )
